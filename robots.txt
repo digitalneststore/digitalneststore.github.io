@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://digitalneststore.github.io/sitemap.xml
