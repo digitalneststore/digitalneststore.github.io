@@ -20,5 +20,36 @@ function evaSay(message){
 }
 document.getElementById('evaSpeak').onclick=()=>evaSay('Добро пожаловать в Digital Nest! У нас семь этажей и четырнадцать отделов. Нажмите на нужную комнату, и я подскажу, какие товары мы планируем там представить.');
 
+
+// Голосовой помощник: распознавание речи в поддерживаемых браузерах, без платного API.
+const evaControls=document.createElement('div');
+evaControls.style.marginTop='12px';
+evaControls.innerHTML='<label for="evaQuestion">Спросите Еву</label><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><input id="evaQuestion" aria-label="Вопрос Еве" placeholder="Где найти товары?" style="padding:10px;min-width:160px;flex:1;border:1px solid #abc;border-radius:8px"><button class="btn" id="evaAsk" type="button">Ответить</button><button class="btn" id="evaListen" type="button">🎤 Говорить</button></div><p id="evaReply" aria-live="polite"></p>';
+document.querySelector('.eva').append(evaControls);
+const recognitionCtor=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!recognitionCtor){document.getElementById('evaListen').disabled=true;document.getElementById('evaListen').title='Голосовой ввод недоступен в этом браузере';}
+function evaAnswer(question){
+ const q=question.toLowerCase();let answer;
+ if(/оплат|купить|цена|стоим/.test(q))answer='Планировщик бюджета можно купить через BlackSea. Ссылка находится ниже здания, в разделе доступного цифрового товара. Цену и условия проверьте на странице продавца.';
+ else if(/скач|получ|файл/.test(q))answer='После покупки следуйте инструкции на странице BlackSea для получения цифрового файла.';
+ else if(/бюджет|excel|таблиц|планиров/.test(q))answer='Планировщик бюджета находится на седьмом этаже, в комнате Шаблоны и учёт. Ссылка на покупку размещена ниже здания.';
+ else if(/авто|машин|аккумулятор|компрессор/.test(q))answer='Автомобильные товары и резервное питание находятся на втором этаже. Пока это каталог идей, партнёрские продажи ещё не подключены.';
+ else if(/рыбал|кемпинг|палатк|туризм/.test(q))answer='Рыбалка и кемпинг находятся на первом этаже. Пока эти товары представлены как идеи без подтверждённых продавцов.';
+ else if(/этаж|отдел|комнат|товар|каталог/.test(q))answer='В Digital Nest семь этажей и четырнадцать комнат. Нажмите на комнату, чтобы увидеть её ассортимент. Сейчас подтверждённая ссылка на покупку есть у планировщика бюджета.';
+ else answer='Я пока могу подсказать этаж, отдел, информацию о планировщике бюджета, оплате и получении файла. Попробуйте уточнить вопрос.';
+ document.getElementById('evaReply').textContent=answer;evaSay(answer);
+}
+document.getElementById('evaAsk').onclick=()=>evaAnswer(document.getElementById('evaQuestion').value);
+document.getElementById('evaQuestion').addEventListener('keydown',e=>{if(e.key==='Enter')evaAnswer(e.target.value)});
+document.getElementById('evaListen').onclick=()=>{
+ if(!recognitionCtor)return;
+ const rec=new recognitionCtor();rec.lang='ru-RU';rec.interimResults=false;rec.maxAlternatives=1;
+ document.getElementById('evaStatus').textContent='Слушаю вопрос…';
+ rec.onresult=e=>{const q=e.results[0][0].transcript;document.getElementById('evaQuestion').value=q;evaAnswer(q)};
+ rec.onerror=()=>{document.getElementById('evaStatus').textContent='Не удалось распознать речь. Напишите вопрос текстом.'};
+ rec.onend=()=>{if(document.getElementById('evaStatus').textContent==='Слушаю вопрос…')document.getElementById('evaStatus').textContent=''};
+ try{rec.start()}catch(e){document.getElementById('evaStatus').textContent='Микрофон недоступен. Напишите вопрос.'}
+};
+
 for(const f of data){const row=document.createElement('div');row.className='floor';const n=document.createElement('div');n.className='n';n.textContent=f.floor;row.append(n);for(const room of f.rooms){const b=document.createElement('button');b.className='room';b.textContent=room;b.onclick=()=>{details.replaceChildren();const h=document.createElement('h2');h.textContent=`${f.floor} этаж · ${room}`;details.append(h);const p=document.createElement('p');p.textContent='Товарные позиции для проверки (не являются подключёнными партнёрскими предложениями):';details.append(p);const ul=document.createElement('ul');ul.className='ideas';for(const idea of (catalog[room]||f.ideas)){const li=document.createElement('li');li.textContent=idea;ul.append(li)}details.append(ul);const t=document.createElement('p');t.className='hint';t.textContent='Цены, ссылки и комиссии появятся только после проверки продавцов и одобрения партнёрских программ.';details.append(t);evaSay('Вы выбрали '+room+', '+f.floor+' этаж. Здесь представлены категории для будущего наполнения. Партнёрские товары пока не подключены.')} ;row.append(b)}holder.append(row)}
 </script><section id="dn-sales"><h2>Уже доступный цифровой товар</h2><p>Digital Nest Budget Planner — Excel-планировщик личного бюджета. Покупка оформляется на отдельной странице BlackSea.</p><a href="https://5392341373469.blacksea.in.ua/l/jzk" rel="noopener noreferrer" target="_blank">Перейти к товару на BlackSea</a><p>Проверяйте цену и условия на странице продавца. Остальные отделы пока демонстрационные; партнёрские комиссии не подключены.</p></section></body></html>
